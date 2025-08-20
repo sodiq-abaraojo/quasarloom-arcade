@@ -68,3 +68,48 @@
   principal
   bool
 )
+
+;; Initial setup - contract deployer becomes the first admin
+(map-set game-admin-whitelist tx-sender true)
+
+;; Read-Only Guards & Helpers
+
+;; Is 'sender' a whitelisted admin?
+(define-read-only (is-game-admin (sender principal))
+  (default-to false (map-get? game-admin-whitelist sender))
+)
+
+;; Generic non-empty string check (<= 200 chars by type)
+(define-read-only (is-valid-string (input (string-ascii 200)))
+  (> (len input) u0)
+)
+
+;; Principal must not be the tx-sender nor the contract itself
+(define-read-only (is-valid-principal (input principal))
+  (and
+    (not (is-eq input tx-sender))
+    (not (is-eq input (as-contract tx-sender)))
+  )
+)
+
+;; Stricter principal check: must be admin or an existing player
+(define-read-only (is-safe-principal (input principal))
+  (and
+    (is-valid-principal input)
+    (or
+      (is-game-admin input)
+      (is-some (map-get? leaderboard { player: input }))
+    )
+  )
+)
+
+;; Public: Administration
+
+(define-public (add-game-admin (new-admin principal))
+  (begin
+    (asserts! (is-game-admin tx-sender) ERR-NOT-AUTHORIZED)
+    (asserts! (is-safe-principal new-admin) ERR-INVALID-INPUT)
+    (map-set game-admin-whitelist new-admin true)
+    (ok true)
+  )
+)
