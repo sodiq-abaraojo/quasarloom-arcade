@@ -1,0 +1,70 @@
+;; Title: QuasarLoom Arcade - On-Chain Play & Prize Engine for Stacks
+;; Summary:
+;; A lean, extensible on-chain gaming kernel that mints game NFTs, registers
+;; players, tracks performance, and allocates prize payouts under admin control.
+;;
+;; Description:
+;; QuasarLoom Arcade provides a single smart-contract surface for running
+;; competitive game loops on Stacks. It includes:
+;;  - Non-fungible "game-asset" collectibles with rich metadata.
+;;  - Player onboarding with fee capture and leaderboard state.
+;;  - Admin-gated score updates with automatic game counters.
+;;  - Deterministic reward computation and distribution scaffolding.
+;;  - A minimal admin whitelist to delegate operational authority.
+;; Guardrails around input validation, principal safety checks, and transfer
+;; permissions help keep interactions predictable and secure.
+
+;; Errors
+
+(define-constant ERR-NOT-AUTHORIZED (err u1))
+(define-constant ERR-INVALID-GAME-ASSET (err u2))
+(define-constant ERR-INSUFFICIENT-FUNDS (err u3))
+(define-constant ERR-TRANSFER-FAILED (err u4))
+(define-constant ERR-LEADERBOARD-FULL (err u5))
+(define-constant ERR-ALREADY-REGISTERED (err u6))
+(define-constant ERR-INVALID-REWARD (err u7))
+(define-constant ERR-INVALID-INPUT (err u8))
+(define-constant ERR-INVALID-SCORE (err u9))
+(define-constant ERR-INVALID-FEE (err u10))
+(define-constant ERR-INVALID-ENTRIES (err u11))
+(define-constant ERR-PLAYER-NOT-FOUND (err u12))
+
+;; Global State
+
+(define-data-var game-fee uint u10)
+(define-data-var max-leaderboard-entries uint u50)
+(define-data-var total-prize-pool uint u0) ;; reserved for future prize funding flows
+(define-data-var total-game-assets uint u0)
+
+;; Tokens
+
+(define-non-fungible-token game-asset uint)
+
+;; Rich metadata for each game-asset
+(define-map game-asset-metadata
+  { token-id: uint }
+  {
+    name: (string-ascii 50),
+    description: (string-ascii 200),
+    rarity: (string-ascii 20),
+    power-level: uint,
+  }
+)
+
+;; Players & Leaderboard
+
+(define-map leaderboard
+  { player: principal }
+  {
+    score: uint,
+    games-played: uint,
+    total-rewards: uint,
+  }
+)
+
+;; Administration
+
+(define-map game-admin-whitelist
+  principal
+  bool
+)
